@@ -1,5 +1,5 @@
 """Edge cases for API/serve/config."""
-from toxindb import api, Config, serve, provenance_sigstore, detections_as_code
+from toxindb import api, Config, provenance_sigstore, detections_as_code
 import tempfile
 import os
 

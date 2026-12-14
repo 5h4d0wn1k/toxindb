@@ -1,11 +1,23 @@
-"""Minimal HTTP server for toxindb (offline-first, read-only)."""
+"""Minimal local HTTP wrapper around toxindb (example, not part of the package).
+
+toxindb itself makes no network calls and imports nothing that can, which CI
+checks with .github/scripts/check_no_network.py. This server listens on a
+socket, so it lives here rather than in the toxindb package.
+
+With toxindb installed (pip install -e . from the repository root), run:
+
+    python examples/http_server.py --port 8080
+
+It binds to 127.0.0.1 by default. POST /analyze reads any trace_path the
+caller names, so do not expose it beyond your own machine.
+"""
 from __future__ import annotations
 
+import argparse
 import json
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from typing import Optional
 
-from .api import analyze_trace
+from toxindb.api import analyze_trace
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -58,3 +70,11 @@ class _Handler(BaseHTTPRequestHandler):
 def serve(host: str = "127.0.0.1", port: int = 0) -> None:
     httpd = HTTPServer((host, port), _Handler)
     httpd.serve_forever()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8080)
+    args = parser.parse_args()
+    serve(args.host, args.port)

@@ -93,6 +93,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   documented and CI-invoked forms behave identically.
 - CI installs `pytest` explicitly and invokes `python3 -m pytest` for
   interpreter-compatibility.
+- The local HTTP server moved from `toxindb/serve.py` to
+  `examples/http_server.py`. It listens on a socket, so it broke the core's
+  no-network promise and turned the offline CI gate red on `main`. It is no
+  longer part of the installed package.
 
 ### Known issues
 
