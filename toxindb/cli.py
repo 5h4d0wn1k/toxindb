@@ -75,17 +75,29 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _resolve_trace(args) -> Optional[str]:
+def _resolve_trace(args) -> tuple[Optional[str], Optional[str]]:
+    """Resolve the trace path a command should read, or the reason it can't.
+
+    Returns ``(path, error)`` — exactly one is set. The directory refusal
+    that only ``canary`` used to make now applies to every trace-reading
+    command: a directory named like a trace file is a plausible mount
+    layout, and `Trace.from_jsonl` answers it with a raw
+    `IsADirectoryError` traceback naming a path the operator never asked
+    for (issue #45). Checked here rather than in each command, so the four
+    subcommands refuse identical input identically.
+    """
     path = getattr(args, "trace", None) or getattr(args, "target", None)
+    if path and os.path.isdir(path):
+        return None, f"{path} is a directory, not a trace file."
     if path and os.path.exists(path):
-        return path
-    return None
+        return path, None
+    return None, "no trace file specified. Use --target or positional arg."
 
 
 def cmd_monitor(args) -> int:
-    trace_path = _resolve_trace(args)
+    trace_path, error = _resolve_trace(args)
     if not trace_path:
-        print("Error: no trace file specified. Use --target or positional arg.", file=sys.stderr)
+        print(f"Error: {error}", file=sys.stderr)
         return 1
     trace = Trace.from_jsonl(trace_path)
     engine = Engine()
@@ -187,20 +199,13 @@ def _same_file(left: str, right: str) -> bool:
 
 
 def cmd_canary(args) -> int:
-    trace_path = _resolve_trace(args)
+    trace_path, error = _resolve_trace(args)
     if not trace_path:
-        print("Error: no trace file specified.", file=sys.stderr)
+        # A directory here is refused by _resolve_trace with the dedicated
+        # message; anything else is simply no file at all.
+        print(f"Error: {error}", file=sys.stderr)
         return 1
-    if os.path.isdir(trace_path):
-        # Checked before reading, because `Trace.from_jsonl` raises
-        # `IsADirectoryError` naming a path the operator never asked for. A
-        # directory ending in `.jsonl` is a plausible mount layout, so this is
-        # reachable rather than theoretical.
-        print(
-            f"Error: {trace_path} is a directory, not a trace file.",
-            file=sys.stderr,
-        )
-        return 1
+
     trace = Trace.from_jsonl(trace_path)
 
     if getattr(args, "plant", False):
@@ -260,9 +265,9 @@ def cmd_canary(args) -> int:
 
 
 def cmd_provenance(args) -> int:
-    trace_path = _resolve_trace(args)
+    trace_path, error = _resolve_trace(args)
     if not trace_path:
-        print("Error: no trace file specified.", file=sys.stderr)
+        print(f"Error: {error}", file=sys.stderr)
         return 1
     trace = Trace.from_jsonl(trace_path)
     report = audit_provenance(trace)
@@ -279,9 +284,9 @@ def cmd_provenance(args) -> int:
 
 
 def cmd_report(args) -> int:
-    trace_path = _resolve_trace(args)
+    trace_path, error = _resolve_trace(args)
     if not trace_path:
-        print("Error: no trace file specified.", file=sys.stderr)
+        print(f"Error: {error}", file=sys.stderr)
         return 1
     trace = Trace.from_jsonl(trace_path)
     engine = Engine()

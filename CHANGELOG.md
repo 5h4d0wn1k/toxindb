@@ -45,6 +45,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`monitor`, `provenance` and `report` now refuse a directory trace path
+  the way `canary` does (#45).** A directory named `traces.jsonl` is a
+  plausible mount layout; the three commands answered it with a raw
+  `IsADirectoryError` traceback from `Trace.from_jsonl` while `canary`
+  refused cleanly after the #21 fix. The refusal now lives in the one
+  resolver all four commands share, so identical input gets the identical
+  diagnostic from every subcommand.
+
 - **TX-002 and TX-003 no longer rescan quadratically (#43).** The recency
   anomaly's prior-demand count was a triple-nested scan (queries x queries x
   docs x slots) and the embedding-cluster detector re-tokenised both documents
